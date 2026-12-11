@@ -1,0 +1,128 @@
+[
+  {
+    "name": "dns_failure_with_working_public_dns_offers_flush_then_switch",
+    "request": {
+      "version": 1,
+      "platform": "macos",
+      "supported": ["flush_dns_cache", "switch_dns", "restore_auto_dns", "release_renew_ip", "toggle_ipv6", "reset_adapter", "reset_network_stack"],
+      "checks": {
+        "network_connectivity": {"status": "pass", "details": {}},
+        "ip_configuration": {"status": "pass", "details": {}},
+        "dns_resolution": {"status": "fail", "details": {"server_source": "system", "control_latency_ms": 12.0}},
+        "network_quality": {"status": "pass", "details": {}}
+      }
+    },
+    "overall_status": "fail",
+    "problem_checks": ["dns_resolution"],
+    "action_types": ["flush_dns_cache", "switch_dns"],
+    "hints_count": 0
+  },
+  {
+    "name": "dns_failure_without_working_public_dns_does_not_switch",
+    "request": {
+      "version": 1,
+      "platform": "macos",
+      "supported": ["flush_dns_cache", "switch_dns", "restore_auto_dns", "release_renew_ip", "toggle_ipv6", "reset_adapter", "reset_network_stack"],
+      "checks": {
+        "network_connectivity": {"status": "pass", "details": {}},
+        "ip_configuration": {"status": "pass", "details": {}},
+        "dns_resolution": {"status": "fail", "details": {"server_source": "system", "control_latency_ms": null}},
+        "network_quality": {"status": "pass", "details": {}}
+      }
+    },
+    "overall_status": "fail",
+    "problem_checks": ["dns_resolution"],
+    "action_types": ["flush_dns_cache"],
+    "hints_count": 1
+  },
+  {
+    "name": "unreachable_gateway_gives_physical_hints_and_safest_actions_first",
+    "request": {
+      "version": 1,
+      "platform": "macos",
+      "supported": ["flush_dns_cache", "switch_dns", "restore_auto_dns", "release_renew_ip", "toggle_ipv6", "reset_adapter", "reset_network_stack"],
+      "checks": {
+        "network_connectivity": {"status": "fail", "details": {}},
+        "ip_configuration": {"status": "pass", "details": {}},
+        "dns_resolution": {"status": "pass", "details": {}},
+        "network_quality": {"status": "pass", "details": {}}
+      }
+    },
+    "overall_status": "fail",
+    "problem_checks": ["network_connectivity"],
+    "action_types": ["release_renew_ip", "reset_network_stack"],
+    "hints_count": 3
+  },
+  {
+    "name": "filtered_icmp_alone_recommends_no_repair",
+    "request": {
+      "version": 1,
+      "platform": "macos",
+      "supported": ["flush_dns_cache", "switch_dns", "restore_auto_dns", "release_renew_ip", "toggle_ipv6", "reset_adapter", "reset_network_stack"],
+      "checks": {
+        "network_connectivity": {"status": "warning", "details": {}},
+        "ip_configuration": {"status": "pass", "details": {}},
+        "dns_resolution": {"status": "pass", "details": {}},
+        "network_quality": {"status": "warning", "details": {}}
+      }
+    },
+    "overall_status": "warning",
+    "problem_checks": ["network_connectivity", "network_quality"],
+    "action_types": [],
+    "hints_count": 1
+  },
+  {
+    "name": "everything_failing_keeps_the_low_risk_flush",
+    "request": {
+      "version": 1,
+      "platform": "macos",
+      "supported": ["flush_dns_cache", "switch_dns", "restore_auto_dns", "release_renew_ip", "toggle_ipv6", "reset_adapter", "reset_network_stack"],
+      "checks": {
+        "network_connectivity": {"status": "fail", "details": {}},
+        "ip_configuration": {"status": "fail", "details": {}},
+        "dns_resolution": {"status": "fail", "details": {"server_source": "system", "control_latency_ms": 9.0}},
+        "network_quality": {"status": "fail", "details": {}}
+      }
+    },
+    "overall_status": "fail",
+    "problem_checks": ["network_connectivity", "ip_configuration", "dns_resolution", "network_quality"],
+    "action_types": ["flush_dns_cache", "release_renew_ip", "switch_dns"],
+    "hints_count": 4
+  },
+  {
+    "name": "windows_filters_macos_only_adapter_reset",
+    "request": {
+      "version": 1,
+      "platform": "windows",
+      "supported": ["flush_dns_cache", "switch_dns", "restore_auto_dns", "release_renew_ip", "reset_network_stack"],
+      "checks": {
+        "network_connectivity": {"status": "pass", "details": {}},
+        "ip_configuration": {"status": "fail", "details": {}},
+        "dns_resolution": {"status": "pass", "details": {}},
+        "network_quality": {"status": "pass", "details": {}}
+      }
+    },
+    "overall_status": "fail",
+    "problem_checks": ["ip_configuration"],
+    "action_types": ["release_renew_ip"],
+    "hints_count": 0
+  },
+  {
+    "name": "all_checks_pass",
+    "request": {
+      "version": 1,
+      "platform": "linux",
+      "supported": ["flush_dns_cache", "switch_dns", "restore_auto_dns", "release_renew_ip", "reset_network_stack"],
+      "checks": {
+        "network_connectivity": {"status": "pass", "details": {}},
+        "ip_configuration": {"status": "pass", "details": {}},
+        "dns_resolution": {"status": "pass", "details": {}},
+        "network_quality": {"status": "pass", "details": {}}
+      }
+    },
+    "overall_status": "pass",
+    "problem_checks": [],
+    "action_types": [],
+    "hints_count": 0
+  }
+]
