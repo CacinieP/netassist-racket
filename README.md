@@ -51,12 +51,12 @@ open dist/NetAssist.app
 
 ## 安装与 Actions 构建
 
-1. 打开本仓库的 GitHub **Actions → Build**。
-2. 等待最新一次构建成功，下载 `NetAssist-macOS` 产物。
-3. 解压 `NetAssist-macOS-<架构>.zip`，将 `NetAssist.app` 拖入「应用程序」。
+1. 打开本仓库的 GitHub **Releases → Nightly builds**（每次 `main` 推送自动更新）。
+2. 下载 `NetAssist-macOS-<架构>.zip`；也可在 **Actions → Build** 查看日志和临时 Artifacts。
+3. 解压 ZIP，将 `NetAssist.app` 拖入「应用程序」。
 4. 首次打开若被 Gatekeeper 阻止，在 Finder 中右键 `NetAssist.app` →“打开”。
 
-Linux 产物为便携式 `tar.gz`；Windows 当前仅提供 sidecar 可执行文件，完整 Windows GUI 尚未打包。
+Nightly 构建同时发布到 Release Assets；当账户的 Actions Artifact 存储配额耗尽时，Release 下载仍然可用，临时 Artifact 上传不会阻断构建。Linux 产物为便携式 `tar.gz`；Windows 当前仅提供 sidecar 可执行文件，完整 Windows GUI 尚未打包。
 
 GUI 源码可直接运行：
 
@@ -107,7 +107,7 @@ NETASSIST_LIVE_PROBE=1 RACKET=/path/to/racket ./scripts/test.sh
 cargo test --all-targets --manifest-path sidecar/Cargo.toml
 ```
 
-Racket 测试覆盖纯规则、mock sidecar、公网 IP 校验和设置持久化；历史模块与 Rust 测试分别覆盖采样边界、平台解析、DNS 包和安全输入。测试不要求管理员权限，也不执行真实修复。`CI` 在 Ubuntu、macOS、Windows 上运行测试；`Build` 工作流另外生成 macOS `.app`/便携归档、Linux 便携归档和 Windows sidecar，并上传为 Actions Artifacts。
+Racket 测试覆盖纯规则、mock sidecar、公网 IP 校验和设置持久化；历史模块与 Rust 测试分别覆盖采样边界、平台解析、DNS 包和安全输入。测试不要求管理员权限，也不执行真实修复。`CI` 在 Ubuntu、macOS、Windows 上运行测试；`Build` 工作流另外生成 macOS `.app`/便携归档、Linux 便携归档和 Windows sidecar，并发布到 Nightly Release Assets（同时尽量上传 Actions Artifacts）。
 
 ## 目录
 

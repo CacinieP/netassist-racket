@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.ref }}
@@ -38,7 +38,16 @@ jobs:
         run: |
           ./dist/NetAssist.app/Contents/MacOS/netassist-racket --smoke-test
           NETASSIST_SIDECAR="$PWD/dist/NetAssist.app/Contents/MacOS/netassist-sidecar" ./dist/NetAssist.app/Contents/MacOS/netassist-cli capabilities
+      - name: Publish nightly release asset
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view nightly >/dev/null 2>&1 || gh release create nightly --target "$GITHUB_SHA" --prerelease --title "Nightly builds" --notes "Automated, unsigned development builds from main." || true
+          gh release upload nightly dist/NetAssist-macOS-*.zip dist/netassist-racket-darwin-*.tar.gz --clobber
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: NetAssist-macOS
           path: |
@@ -64,7 +73,16 @@ jobs:
           ./build/netassist-racket --smoke-test
           ./build/netassist-cli --help
           NETASSIST_SIDECAR="$PWD/build/netassist-sidecar" ./build/netassist-cli capabilities
+      - name: Publish nightly release asset
+        if: github.event_name != 'pull_request'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view nightly >/dev/null 2>&1 || gh release create nightly --target "$GITHUB_SHA" --prerelease --title "Nightly builds" --notes "Automated, unsigned development builds from main." || true
+          gh release upload nightly dist/netassist-racket-linux-*.tar.gz --clobber
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: NetAssist-Linux
           path: dist/netassist-racket-linux-*.tar.gz
@@ -87,7 +105,17 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force ../dist | Out-Null
           Compress-Archive -Path target/release/netassist-sidecar.exe -DestinationPath ../dist/netassist-sidecar-windows-x86_64.zip
+      - name: Publish nightly release asset
+        if: github.event_name != 'pull_request'
+        working-directory: ${{ github.workspace }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view nightly >/dev/null 2>&1 || gh release create nightly --target "$GITHUB_SHA" --prerelease --title "Nightly builds" --notes "Automated, unsigned development builds from main." || true
+          gh release upload nightly dist/netassist-sidecar-windows-x86_64.zip --clobber
       - uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
           name: NetAssist-Windows-sidecar
           path: dist/netassist-sidecar-windows-x86_64.zip
