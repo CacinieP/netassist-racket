@@ -1,67 +1,122 @@
 # NetAssist Racket 重写
 
-NetAssist Racket 重写是一个独立仓库，目标是以 Racket 重建 NetAssist 的诊断与编排逻辑，并把跨平台系统访问留给未来的 Rust sidecar。项目来源为 [CacinieP/NetAssist](https://github.com/CacinieP/NetAssist) v0.3.10，提交 `4f71ce4`；本仓库继承其 AGPL-3.0 许可要求。
+以 **Racket + Rust** 重建的跨平台网络诊断与修复桌面应用。界面、诊断规则、流量历史和报告编排使用 Racket；平台采集、真实网络探测和受控修复由 Rust sidecar 承担。
 
-## 仓库定位
+本仓库独立于原项目 [CacinieP/NetAssist](https://github.com/CacinieP/NetAssist) v0.3.10（`4f71ce4`），并继承其 **AGPL-3.0** 许可要求。
 
-- **Racket**：诊断规则、结果编排、命令行协议，以及未来的 Racket GUI。
-- **Rust sidecar（规划中）**：跨平台网络采集、系统能力探测和需要特权的修复操作。
-- **当前阶段**：纯诊断规则内核。它接收一份已经采集好的网络诊断 JSON，输出整体状态、问题检查项、修复建议和提示，不自行访问网络或修改系统。
+## 功能
 
-本项目当前不是已完成的桌面应用，也尚未实现采集、特权修复、sidecar 通信、GUI 或安装包。
+- 中文桌面界面：仪表盘、流量监控、连接管理、断网急救、设置；
+- 网卡/IPv4/IPv6、默认网关、系统 DNS、活动连接、整机与进程流量的真实采集；
+- 网络连通性、IP 配置、DNS 解析、网络质量四项诊断；
+- 独立公网 DNS 控制测量，避免系统 DNS 故障时漏掉切换建议；
+- 修复动作白名单：刷新 DNS、切换/恢复 DNS、释放更新 IP、IPv6 开关、重置适配器、重置网络栈；实际可用性由平台能力报告决定；
+- 本地流量历史与日/周/月累计、会话速率图、计数器重置与接口切换处理；
+- 诊断 JSON、流量 CSV/JSON 导出；
+- 公网 IPv4/IPv6 与 GeoIP 查询、可持久化设置；
+- 纯规则 CLI、实时 sidecar CLI、桌面启动器和构建脚本。
 
-## 当前完成范围
+系统修复可能中断网络。GUI 要求二次确认，CLI 要求 `--allow-system-changes`，sidecar 仍会独立校验动作、参数、权限和平台支持。自动测试不执行真实修复。
 
-第一阶段覆盖：
+## 环境
 
-- 接收版本化的 JSON 诊断请求；
-- 按检查项状态计算整体状态并识别问题检查项；
-- 根据请求中的 `supported` 能力列表过滤修复建议；
-- 输出结构化建议与提示；
-- 提供 `--demo` 示例模式和脚本化测试入口。
+- Racket 9.3；最小安装的 GUI 环境需要 `gui-lib`，构建可执行文件需要 `compiler-lib`；
+- Rust 1.74 或更新版本；
+- macOS、Windows 或 Linux。不同平台的可采集字段与修复能力可能不同，应用会返回明确限制，不伪造数据。
 
-第一阶段明确不覆盖：
-
-- 网卡、DNS、连通性等信息的真实采集；
-- 刷新 DNS 缓存或其他会修改系统的操作；
-- 特权提升、Rust sidecar 进程管理或 GUI；
-- 跨平台安装与打包。
-
-## 运行
-
-需要先安装 Racket。在仓库根目录运行：
+标准 Racket 安装可执行：
 
 ```sh
-racket lib/main.rkt < request.json
+raco pkg install gui-lib compiler-lib
 ```
 
-请求必须符合 [命令行协议](docs/protocol.md)。成功时进程退出码为 `0`，stdout 输出一个 JSON 响应；请求无效时退出码为 `2`，stdout 输出 `invalid_request` 错误对象。
+## 构建与运行
 
-运行内置示例：
+```sh
+# 构建 release sidecar，并尽可能生成 Racket GUI 可执行文件
+./scripts/build.sh
+
+# 从构建目录启动 GUI；子命令自动路由到独立 CLI 可执行文件
+./build/run.sh
+./build/run.sh capabilities
+# 仅构建 CLI 归档（不会保留上一次的 GUI 产物）
+./scripts/build.sh --cli-only
+# 或：RACKET=/path/to/racket ./scripts/run.sh
+```
+
+构建产物位于 `build/`，归档位于 `dist/netassist-racket-<os>-<arch>.tar.gz`。脚本支持通过 `CARGO`、`RACKET`、`RACO` 指定本地工具链。归档包含 sidecar、GUI/CLI 启动器和必要源码，**不是**已签名安装包；签名、公证、安装器、自动更新、托盘与开机自启属于后续平台包装层。
+
+GUI 源码可直接运行：
+
+```sh
+racket gui/main.rkt
+racket gui/main.rkt --smoke-test
+# 有桌面会话时验证工作线程到 UI 的回调（不访问网络、不修复）
+racket gui/main.rkt --runtime-smoke-test
+```
+
+sidecar 查找顺序：`NETASSIST_SIDECAR`、当前可执行文件同目录的 `netassist-sidecar`、`build/netassist-sidecar`、`sidecar/target/{release,debug}/netassist-sidecar`。
+
+## 实时 CLI
+
+```sh
+racket lib/live-main.rkt snapshot
+racket lib/live-main.rkt capabilities
+racket lib/live-main.rkt diagnose                 # 默认测量系统 DNS
+racket lib/live-main.rkt diagnose --dns 1.1.1.1
+```
+
+修复必须显式授权，例如切换 DNS：
+
+```sh
+racket lib/live-main.rkt repair \
+  --action switch_dns --targets 1.1.1.1 --allow-system-changes
+```
+
+可传 `--interface` 明确网卡/服务；`toggle_ipv6` 还需 `--enabled true|false`。成功退出码为 `0`，操作失败为 `2`，stdout 始终是 JSON。
+
+## 纯规则协议
+
+不启动 sidecar 的规则入口保持可用：
 
 ```sh
 racket lib/main.rkt --demo
+racket lib/main.rkt < request.json
 ```
 
-`--demo` 只演示规则内核的输入输出，不代表执行了真实网络诊断或修复。
+它接收 [v1 诊断协议](docs/protocol.md) 的完整快照，输出整体状态、问题检查项、建议与提示，适合固定样本回归和嵌入脚本。`--demo` 不代表真实网络诊断。
 
 ## 测试
 
 ```sh
 RACKET=/path/to/racket ./scripts/test.sh
+# 可选：额外验证公网 IP/GeoIP（需要外网 HTTPS）
+NETASSIST_LIVE_PROBE=1 RACKET=/path/to/racket ./scripts/test.sh
+cargo test --all-targets --manifest-path sidecar/Cargo.toml
 ```
 
-如果未设置 `RACKET`，脚本会尝试从 `PATH` 中查找 `racket`。测试围绕规则与 JSON 协议展开，不应依赖真实网络、管理员权限或宿主系统状态。
+Racket 测试覆盖纯规则、mock sidecar、公网 IP 校验和设置持久化；历史模块与 Rust 测试分别覆盖采样边界、平台解析、DNS 包和安全输入。测试不要求管理员权限，也不执行真实修复。CI 在 Ubuntu、macOS、Windows 上构建 sidecar，并在 Ubuntu 上运行规则、集成和 GUI 冒烟测试。
 
-## 路线图
+## 目录
 
-1. **采集 sidecar**：用 Rust 实现跨平台采集与能力报告，并定义 sidecar 与 Racket 之间的进程协议。
-2. **规则**：在纯诊断内核上扩充检查规则、建议映射和可测试的边界情况。
-3. **GUI**：使用 Racket GUI 调用同一规则/编排层，不把系统操作散落在界面代码中。
-4. **打包**：分别为 Racket、Rust sidecar 和最终应用制定跨平台打包与分发流程。
+```text
+lib/          Racket 规则、sidecar 客户端、编排、设置、历史与报告
+gui/          Racket 桌面界面与显示模型
+test/         零第三方依赖的测试与 mock sidecar
+sidecar/      Rust 采集、诊断、能力与修复实现
+fixtures/     纯规则 golden 样本
+docs/         架构、协议、平台验证与迁移记录
+scripts/      测试、启动与打包脚本
+```
 
-路线图顺序表明后续方向，不表示这些阶段已经实现。设计决策见 [架构文档](docs/architecture.md)。
+## 文档
 
-## 协议与安全边界
+- [架构](docs/architecture.md)
+- [纯诊断协议](docs/protocol.md)
+- [Sidecar 协议](docs/sidecar-protocol.md)
+- [平台验证清单与已知边界](docs/platform-verification.md)
+- [原功能迁移对照](docs/migration.md)
 
-命令行协议只接受 JSON 诊断数据，不接收 shell 命令，也不执行请求方提供的任意动作名。`supported` 仅用于过滤建议；未来的 sidecar 在执行任何特权操作前仍必须独立核验平台能力、权限和操作白名单。
+## 许可
+
+AGPL-3.0。详见 [LICENSE](LICENSE)。

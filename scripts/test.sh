@@ -11,6 +11,13 @@ fi
 
 cd "$root"
 "$racket_bin" test/diagnostics-test.rkt
+"$racket_bin" test/integration-test.rkt
+"$racket_bin" test/probe-test.rkt
+"$racket_bin" test/settings-test.rkt
+"$racket_bin" test/traffic-test.rkt
+if [[ "${NETASSIST_LIVE_PROBE:-0}" == "1" ]]; then
+  "$racket_bin" test/probe-live-test.rkt
+fi
 "$racket_bin" lib/main.rkt --demo >/dev/null
 
 if printf '%s' '{bad json' | "$racket_bin" lib/main.rkt >/dev/null; then

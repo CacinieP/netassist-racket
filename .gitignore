@@ -1,3 +1,7 @@
 compiled/
 *.rktd
 .DS_Store
+/build/
+/dist/
+/sidecar/target/
+*.tar.gz

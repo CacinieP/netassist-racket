@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  rust-sidecar:
+    name: Rust sidecar (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: sidecar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --all-targets
+      - run: cargo build --release
+
+  racket:
+    name: Racket rules, protocol, GUI smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Racket and GTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y racket libgtk-3-0
+      - name: Run rules and integration tests
+        run: ./scripts/test.sh
+      - name: GUI smoke test
+        env:
+          RACKET: racket
+        run: racket gui/main.rkt --smoke-test
+      - name: Compile packaged GUI and CLI
+        run: |
+          mkdir -p build
+          raco exe -o build/netassist-racket gui/main.rkt
+          raco exe -o build/netassist-cli lib/live-main.rkt
+          ./build/netassist-racket --smoke-test
+          ./build/netassist-cli --help
