@@ -1,0 +1,95 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  macos-app:
+    name: macOS app and portable archive
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Racket
+        run: |
+          brew install --cask racket
+          raco pkg install --auto compiler-lib gui-lib
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build sidecar, GUI, and CLI
+        run: ./scripts/build.sh
+      - name: Verify packaged executables
+        run: |
+          ./build/netassist-racket --smoke-test
+          ./build/netassist-cli --help
+          NETASSIST_SIDECAR="$PWD/build/netassist-sidecar" ./build/netassist-cli capabilities
+      - name: Package NetAssist.app
+        run: ./scripts/package-macos.sh
+      - name: Verify app bundle
+        run: |
+          ./dist/NetAssist.app/Contents/MacOS/netassist-racket --smoke-test
+          NETASSIST_SIDECAR="$PWD/dist/NetAssist.app/Contents/MacOS/netassist-sidecar" ./dist/NetAssist.app/Contents/MacOS/netassist-cli capabilities
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetAssist-macOS
+          path: |
+            dist/NetAssist-macOS-*.zip
+            dist/netassist-racket-darwin-*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  linux-portable:
+    name: Linux portable archive
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Racket and GTK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y racket libgtk-3-0
+          raco pkg install --auto compiler-lib gui-lib
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build and verify portable archive
+        run: |
+          ./scripts/build.sh
+          ./build/netassist-racket --smoke-test
+          ./build/netassist-cli --help
+          NETASSIST_SIDECAR="$PWD/build/netassist-sidecar" ./build/netassist-cli capabilities
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetAssist-Linux
+          path: dist/netassist-racket-linux-*.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  windows-sidecar:
+    name: Windows sidecar
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: sidecar
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test --all-targets
+      - run: cargo build --release
+      - name: Zip sidecar executable
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ../dist | Out-Null
+          Compress-Archive -Path target/release/netassist-sidecar.exe -DestinationPath ../dist/netassist-sidecar-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NetAssist-Windows-sidecar
+          path: dist/netassist-sidecar-windows-x86_64.zip
+          if-no-files-found: error
+          retention-days: 14

@@ -41,10 +41,22 @@ raco pkg install gui-lib compiler-lib
 ./build/run.sh capabilities
 # 仅构建 CLI 归档（不会保留上一次的 GUI 产物）
 ./scripts/build.sh --cli-only
+# macOS：生成可拖入「应用程序」文件夹的 NetAssist.app
+./scripts/package-macos.sh
+open dist/NetAssist.app
 # 或：RACKET=/path/to/racket ./scripts/run.sh
 ```
 
-构建产物位于 `build/`，归档位于 `dist/netassist-racket-<os>-<arch>.tar.gz`。脚本支持通过 `CARGO`、`RACKET`、`RACO` 指定本地工具链。归档包含 sidecar、GUI/CLI 启动器和必要源码，**不是**已签名安装包；签名、公证、安装器、自动更新、托盘与开机自启属于后续平台包装层。
+构建产物位于 `build/`，归档位于 `dist/netassist-racket-<os>-<arch>.tar.gz`。脚本支持通过 `CARGO`、`RACKET`、`RACO` 指定本地工具链。归档包含 sidecar、GUI/CLI 启动器和必要源码。macOS 的 `.app` 使用本地 ad-hoc 签名，可由 Actions 构建并下载；它**不是** Developer ID 签名/公证安装包。正式签名、公证、自动更新、托盘与开机自启仍属于后续包装层。
+
+## 安装与 Actions 构建
+
+1. 打开本仓库的 GitHub **Actions → Build**。
+2. 等待最新一次构建成功，下载 `NetAssist-macOS` 产物。
+3. 解压 `NetAssist-macOS-<架构>.zip`，将 `NetAssist.app` 拖入「应用程序」。
+4. 首次打开若被 Gatekeeper 阻止，在 Finder 中右键 `NetAssist.app` →“打开”。
+
+Linux 产物为便携式 `tar.gz`；Windows 当前仅提供 sidecar 可执行文件，完整 Windows GUI 尚未打包。
 
 GUI 源码可直接运行：
 
@@ -95,7 +107,7 @@ NETASSIST_LIVE_PROBE=1 RACKET=/path/to/racket ./scripts/test.sh
 cargo test --all-targets --manifest-path sidecar/Cargo.toml
 ```
 
-Racket 测试覆盖纯规则、mock sidecar、公网 IP 校验和设置持久化；历史模块与 Rust 测试分别覆盖采样边界、平台解析、DNS 包和安全输入。测试不要求管理员权限，也不执行真实修复。CI 在 Ubuntu、macOS、Windows 上构建 sidecar，并在 Ubuntu 上运行规则、集成和 GUI 冒烟测试。
+Racket 测试覆盖纯规则、mock sidecar、公网 IP 校验和设置持久化；历史模块与 Rust 测试分别覆盖采样边界、平台解析、DNS 包和安全输入。测试不要求管理员权限，也不执行真实修复。`CI` 在 Ubuntu、macOS、Windows 上运行测试；`Build` 工作流另外生成 macOS `.app`/便携归档、Linux 便携归档和 Windows sidecar，并上传为 Actions Artifacts。
 
 ## 目录
 

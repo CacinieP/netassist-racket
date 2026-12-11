@@ -6,10 +6,11 @@
 
 环境：macOS ARM64、Racket 9.3、Rust 1.100.1。
 
-- Racket 规则/集成/探针/设置/流量共 148 项检查通过；可选真实公网 IPv4、IPv6 与 GeoIP 探针通过。
-- Rust sidecar 28 项测试通过；Windows 与 Linux 目标的 `cargo check --all-targets` 通过（仅平台条件编译产生的未使用代码警告）。
+- Racket 规则/集成/探针/设置/流量共 149 项检查通过（含 sidecar 重复启动/请求/关闭回归）；可选真实公网 IPv4、IPv6 与 GeoIP 探针通过。
+- Rust sidecar 30 项测试通过（Linux/Windows 地址解析器也纳入跨平台测试）；Windows 与 Linux 目标的 `cargo check --all-targets` 通过（仅平台条件编译产生的未使用代码警告）。
 - 源码 GUI 编译冒烟、真实桌面工作线程到 UI 的回调冒烟通过；完整 GUI 连接真实 macOS sidecar 启动并采样，无运行错误后手动关闭。
 - 打包 GUI/独立 CLI 的编译冒烟、GUI 回调冒烟、实时四项诊断与能力查询通过；真实诊断为 `pass`，macOS 返回六项受支持修复。
+- `NetAssist.app` 打包脚本通过 `codesign --verify --deep --strict`；`.app` 编译冒烟、真实桌面回调冒烟与 sidecar 能力查询通过；ZIP 解压到其他目录后仍可独立运行。该签名仅为 ad-hoc，不代表 Developer ID 签名或公证。
 - 未授权修复在 CLI 层被拒绝且未修改系统；所有测试均未执行真实系统修复。
 - Windows/Linux 的运行时采集与修复仍需在对应目标系统验证；不能把交叉编译通过等同于目标平台实测。
 

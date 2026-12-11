@@ -1,6 +1,7 @@
 #lang racket
 
 (require json
+         racket/async-channel
          racket/file
          racket/port)
 
@@ -52,8 +53,12 @@
   (resolve-sidecar-path))
 
 (define (fail-all! reason)
-  (for ([(id channel) (in-hash pending)])
-    (channel-put channel (hasheq 'ok #f 'id id
+  ;; Detach the waiters before publishing EOF so a shutdown response already
+  ;; queued for a caller cannot leave the reader blocked on an unbuffered put.
+  (define waiting pending)
+  (set! pending (make-hash))
+  (for ([(id channel) (in-hash waiting)])
+    (async-channel-put channel (hasheq 'ok #f 'id id
                                 'error (hasheq 'code "sidecar_unavailable"
                                                'message reason)))))
 
@@ -67,7 +72,7 @@
         [(hash? value)
          (define id (hash-ref value 'id #f))
          (define channel (and id (hash-ref pending id #f)))
-         (when channel (channel-put channel value))
+         (when channel (async-channel-put channel value))
          (loop)]
         [else (loop)]))))
 
@@ -124,7 +129,9 @@
        (raise (sidecar-error "sidecar is not running" (current-continuation-marks) 'not_running #f)))
      (set! next-id (add1 next-id))
      (define id next-id)
-     (define reply-channel (make-channel))
+     ; A response and a subsequent EOF notification can both be queued while
+     ; the caller is being scheduled; never block the reader thread on either.
+     (define reply-channel (make-async-channel 2))
      (hash-set! pending id reply-channel)
      (dynamic-wind
       void

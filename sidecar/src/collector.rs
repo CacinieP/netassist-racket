@@ -1,6 +1,5 @@
 use crate::model::*;
 use crate::process;
-#[cfg(any(windows, target_os = "linux"))]
 use crate::parser;
 use std::collections::BTreeMap;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -288,7 +287,6 @@ fn parse_proc_traffic(text: &str, interface: &str) -> Option<Traffic> {
     None
 }
 
-#[cfg(target_os = "linux")]
 fn parse_ip_addr(text: &str) -> Vec<Interface> {
     let mut out: Vec<Interface> = Vec::new();
     for line in text.lines() {
@@ -296,7 +294,9 @@ fn parse_ip_addr(text: &str) -> Vec<Interface> {
         if c.len() < 4 { continue; }
         let name = c[1].split('@').next().unwrap_or(c[1]);
         let family = c[2];
-        let Some(raw) = c[3].strip_prefix(family).and_then(|v| v.strip_prefix('/')) else { continue };
+        // `ip -o addr show` normally prints the address directly in column 4;
+        // accept an "inet/<prefix>" form as well for synthetic inputs.
+        let raw = c[3].strip_prefix(family).and_then(|v| v.strip_prefix('/')).unwrap_or(c[3]);
         let ip = raw.split('/').next().unwrap_or("");
         if !parser::valid_ip(ip) { continue; }
         let iface = match out.iter_mut().find(|i| i.name == name) {
@@ -411,7 +411,6 @@ mod windows {
     }
 }
 
-#[cfg(windows)]
 fn parse_ipconfig_interfaces(text: &str) -> Vec<Interface> {
     let mut out: Vec<Interface> = Vec::new();
     let mut current: Option<Interface> = None;
@@ -422,10 +421,10 @@ fn parse_ipconfig_interfaces(text: &str) -> Vec<Interface> {
         } else if let Some(i) = current.as_mut() {
             let value = raw.trim();
             if (value.contains("IPv4") || value.contains("IP Address") || value.contains("IP 地址")) && !value.contains("Default") {
-                if let Some(ip) = value.split_whitespace().find(|s| parser::valid_ip(s)) { i.ipv4.push(ip.into()); i.is_up = true; }
+                if let Some(ip) = value.split_whitespace().find(|s| parser::valid_ip(s.split('(').next().unwrap_or(s))) { i.ipv4.push(ip.split('(').next().unwrap_or(ip).into()); i.is_up = true; }
             }
             if value.contains("IPv6") || value.contains("Temporary IPv6") {
-                if let Some(ip) = value.split_whitespace().find(|s| parser::valid_ip(s)) { i.ipv6.push(ip.into()); i.is_up = true; }
+                if let Some(ip) = value.split_whitespace().find(|s| parser::valid_ip(s.split('(').next().unwrap_or(s))) { i.ipv6.push(ip.split('(').next().unwrap_or(ip).into()); i.is_up = true; }
             }
             if value.contains("127.0.0.1") || value.contains("::1") { i.is_loopback = true; }
         }
@@ -447,13 +446,11 @@ mod tests {
         assert_eq!(t.rx_bytes, 1000); assert_eq!(t.tx_bytes, 3000);
         assert!(parse_proc_traffic(sample, "missing").is_none());
     }
-    #[cfg(target_os = "linux")]
     #[test]
     fn ip_addr_parser_handles_scoped_and_down_interfaces() {
         let out = parse_ip_addr("1: lo inet 127.0.0.1/8 scope host lo\n2: eth0 inet 10.0.0.2/24 scope global eth0\n2: eth0 inet6 fe80::1/64 scope link\n3: down0 inet 192.0.2.1/24 scope global down0\n");
         assert!(out[0].is_loopback); assert_eq!(out[1].ipv4, vec!["10.0.0.2"]); assert_eq!(out[1].ipv6, vec!["fe80::1"]); assert!(!out[2].is_up);
     }
-    #[cfg(target_os = "windows")]
     #[test]
     fn ipconfig_fallback_extracts_addresses() {
         let out = parse_ipconfig_interfaces("Ethernet adapter Ethernet:\n   IPv4 Address. . . . . . . . . . . : 10.0.0.5(Preferred)\n   Subnet Mask . . . . . . . . . . . : 255.255.255.0\n");

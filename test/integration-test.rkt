@@ -46,6 +46,20 @@
    (lambda () (stop-orchestrator!)))
   (check "stopped" #f (sidecar-running?))
   (check-raises "snapshot while stopped" orchestrator-snapshot)
+  (define (restart-cycle)
+    (dynamic-wind
+     void
+     (lambda ()
+       (start-sidecar! "test/mock-sidecar.rkt"
+                       #:command-prefix (list (find-system-path 'exec-file)))
+       (unless (equal? "test-host" (hash-ref (orchestrator-snapshot) 'hostname))
+         (error 'integration-test "unexpected mock snapshot")))
+     (lambda () (stop-sidecar!))))
+  (check "repeated start/request/shutdown cycles" #t
+        (for/and ([cycle (in-range 5)])
+          (with-handlers ([exn:fail? (lambda (_) #f)])
+            (restart-cycle)
+            #t)))
   (if (zero? failures)
       (printf "~a integration checks passed.\n" checks-run)
       (begin
