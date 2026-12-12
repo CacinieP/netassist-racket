@@ -4,8 +4,12 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
 cargo_bin="${CARGO:-cargo}"
-if ! command -v "$cargo_bin" >/dev/null 2>&1; then
-  cargo_bin="$root/../.cargo/bin/cargo"
+if [[ -z "${CARGO:-}" ]] && ! command -v "$cargo_bin" >/dev/null 2>&1; then
+  if [[ -n "${CARGO_HOME:-}" && -x "$CARGO_HOME/bin/cargo" ]]; then
+    cargo_bin="$CARGO_HOME/bin/cargo"
+  else
+    cargo_bin="$root/../.cargo/bin/cargo"
+  fi
 fi
 if [[ ! -x "$cargo_bin" ]]; then
   echo "Cargo not found. Install Rust or set CARGO=/path/to/cargo." >&2
