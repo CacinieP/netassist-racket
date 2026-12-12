@@ -30,17 +30,17 @@ jobs:
       - name: Install Racket and GTK
         run: |
           sudo apt-get update
-          sudo apt-get install -y racket libgtk-3-0
+          sudo apt-get install -y racket libgtk-3-0 xvfb
       - name: Run rules and integration tests
         run: ./scripts/test.sh
       - name: GUI smoke test
         env:
           RACKET: racket
-        run: racket gui/main.rkt --smoke-test
+        run: xvfb-run -a racket gui/main.rkt --smoke-test
       - name: Compile packaged GUI and CLI
         run: |
           mkdir -p build
           raco exe -o build/netassist-racket gui/main.rkt
           raco exe -o build/netassist-cli lib/live-main.rkt
-          ./build/netassist-racket --smoke-test
+          xvfb-run -a ./build/netassist-racket --smoke-test
           ./build/netassist-cli --help
