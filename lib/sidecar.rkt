@@ -94,7 +94,11 @@
     (thread (lambda ()
               (with-handlers ([exn:fail? void])
                 (let loop ()
-                  (unless (eof-object? (read-char current-error)) (loop)))))))
+                  (define char (read-char current-error))
+                   (unless (eof-object? char)
+                     (write-char char current-error-port)
+                     (flush-output current-error-port)
+                     (loop)))))))
   process)
 
 (define (start-sidecar! [path #f] #:command-prefix [command-prefix #f])
