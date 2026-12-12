@@ -3,8 +3,8 @@ set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-cargo_bin="${CARGO:-cargo}"
-if [[ -z "${CARGO:-}" ]] && ! command -v "$cargo_bin" >/dev/null 2>&1; then
+cargo_bin="$(command -v "${CARGO:-cargo}" 2>/dev/null || true)"
+if [[ -z "$cargo_bin" && -z "${CARGO:-}" ]]; then
   if [[ -n "${CARGO_HOME:-}" && -x "$CARGO_HOME/bin/cargo" ]]; then
     cargo_bin="$CARGO_HOME/bin/cargo"
   else
