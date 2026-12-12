@@ -85,8 +85,8 @@
         (call-with-values (lambda () (subprocess #f #f #f path)) list)))
   (define process (first ports))
   (set! current-process process)
-  (set! sidecar-input (second ports))
-  (set! sidecar-output (third ports))
+  (set! sidecar-output (second ports))
+  (set! sidecar-input (third ports))
   (set! current-error (fourth ports))
   (set! current-reader
         (thread (lambda () (reader-loop sidecar-output))))
