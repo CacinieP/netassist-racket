@@ -1,7 +1,8 @@
 #lang racket
 
 (require (file "../lib/orchestrator.rkt")
-         "../lib/sidecar.rkt")
+         "../lib/sidecar.rkt"
+         racket/system)
 
 (define checks-run 0)
 (define failures 0)
@@ -24,7 +25,7 @@
    void
    (lambda ()
      (start-sidecar! "test/mock-sidecar.rkt"
-                     #:command-prefix (list (find-system-path 'exec-file)))
+                     #:command-prefix (list (find-executable-path (find-system-path 'exec-file))))
      (check "running after start" #t (sidecar-running?))
      (define snapshot (orchestrator-snapshot))
      (check "hostname" "test-host" (hash-ref snapshot 'hostname))
@@ -51,7 +52,7 @@
      void
      (lambda ()
        (start-sidecar! "test/mock-sidecar.rkt"
-                       #:command-prefix (list (find-system-path 'exec-file)))
+                       #:command-prefix (list (find-executable-path (find-system-path 'exec-file))))
        (unless (equal? "test-host" (hash-ref (orchestrator-snapshot) 'hostname))
          (error 'integration-test "unexpected mock snapshot")))
      (lambda () (stop-sidecar!))))
