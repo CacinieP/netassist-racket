@@ -24,6 +24,8 @@ jobs:
         run: |
           brew install --cask racket
       - uses: dtolnay/rust-toolchain@stable
+      - name: Set default Rust toolchain
+        run: rustup default stable
       - name: Build sidecar, GUI, and CLI
         run: ./scripts/build.sh
       - name: Verify packaged executables
@@ -65,6 +67,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y racket libgtk-3-0
       - uses: dtolnay/rust-toolchain@stable
+      - name: Set default Rust toolchain
+        run: rustup default stable
       - name: Build and verify portable archive
         run: |
           ./scripts/build.sh
