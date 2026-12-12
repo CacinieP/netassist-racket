@@ -27,8 +27,12 @@ fi
 rm -rf -- "$build_dir"
 mkdir -p "$build_dir"
 
-export CARGO_HOME="${CARGO_HOME:-$root/../.cargo}"
-export RUSTUP_HOME="${RUSTUP_HOME:-$root/../.rustup}"
+if [[ -z "${CARGO_HOME:-}" && -d "$root/../.cargo" ]]; then
+  export CARGO_HOME="$root/../.cargo"
+fi
+if [[ -z "${RUSTUP_HOME:-}" && -d "$root/../.rustup" ]]; then
+  export RUSTUP_HOME="$root/../.rustup"
+fi
 "$cargo_bin" build --release --manifest-path sidecar/Cargo.toml
 cp "sidecar/target/release/netassist-sidecar" build/netassist-sidecar
 cp scripts/run.sh build/run.sh
